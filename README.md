@@ -24,7 +24,7 @@ python manage.py upgrade_demo
 python manage.py runserver 127.0.0.1:8000
 ```
 
-Open <http://127.0.0.1:8000/>. The database, local development signing key and demo data persist locally and are excluded from Git.
+Open <http://127.0.0.1:8000/>. Your working database, local development signing key and private uploads persist locally and are excluded from Git. A separate fictional `demo.sqlite3` snapshot is included for quick setup.
 
 `seed_demo` prints a generated password for all `demo.*` accounts on first creation. To choose the initial password instead, set `DSA_DEMO_PASSWORD` to a unique value of at least 12 characters before seeding, and remove that environment variable afterward. Do not put credentials in source files or command history.
 
@@ -35,6 +35,26 @@ python manage.py changepassword demo.admin
 ```
 
 `upgrade_demo` is an additive, repeatable development-only command. Run it after migrations to add extended fixtures without resetting accounts, passwords, submissions or reviews. It also creates a separate **Workflow Sandbox Conference** for demonstrating configurable forms and three-round reviews; the original conference's review settings are locked once assignments exist.
+
+### Use the included SQLite demo snapshot
+
+The committed `demo.sqlite3` is freshly generated from the seed commands, **not copied from a working installation**. It contains the extended fictional dataset, but no usable account passwords, login sessions, Benson account, private uploads or signing key. All email addresses use reserved `.invalid` domains.
+
+On a fresh checkout, use the snapshot instead of running `seed_demo`:
+
+```powershell
+if (Test-Path .\db.sqlite3) {
+    throw "A working database already exists. Keep it; do not overwrite it with the demo snapshot."
+} else {
+    Copy-Item .\demo.sqlite3 .\db.sqlite3
+}
+python manage.py migrate
+python manage.py upgrade_demo
+python manage.py changepassword demo.admin
+python manage.py runserver 127.0.0.1:8000
+```
+
+Set passwords interactively for any other `demo.*` accounts needed for role demonstrations. Running `seed_demo` against the snapshot intentionally does not enable logins or reset passwords. `upgrade_demo` recreates the fictional sample presentation in local private storage. Use the working copy, not the tracked snapshot, at runtime; changes to local accounts and data must not be committed. Snapshot event dates reflect when it was generated; seed a new local database when fresh relative dates are needed.
 
 Demo accounts:
 
