@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading"><div><div class="breadcrumb">Conference <span>/</span> Speakers</div><h1>Meet the speakers</h1><p>Published speakers who have opted to share their profiles.</p></div><a class="button secondary" href="{% url 'profile' conference.pk %}">My speaker profile</a></div>
+<div class="sponsor-grid">{% for profile in profiles %}<article class="card prose"><span class="sponsor-logo">{{ profile.user.first_name|first }}{{ profile.user.last_name|first }}</span><h2>{{ profile.user.get_full_name }}</h2><p class="muted">{{ profile.affiliation }}</p><p>{{ profile.biography|linebreaksbr }}</p><span class="badge {% if profile.speaker_confirmed %}accepted{% else %}draft{% endif %}">{% if profile.speaker_confirmed %}Participation confirmed{% else %}Confirmation pending{% endif %}</span></article>{% empty %}<section class="card prose"><h2>Speakers coming soon</h2><p>Opted-in speaker biographies will appear after programme publication.</p></section>{% endfor %}</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading"><div><div class="breadcrumb">Communications <span>/</span> Preview</div><h1>Local message preview</h1><p>This message has not been sent externally.</p></div><a class="button secondary" href="?download=1">Download .eml preview</a></div>
+<section class="card prose"><div class="chips"><span class="badge">{{ delivery.channel|upper }}</span><span class="badge">{{ delivery.get_status_display }}</span></div><h2>{{ delivery.subject }}</h2><p class="muted">To: {{ delivery.recipient.get_full_name }} &lt;{{ delivery.recipient.email }}&gt;</p><p>{{ delivery.body|linebreaksbr }}</p>{% if delivery.error %}<div class="message error">{{ delivery.error }}</div>{% endif %}{% if delivery.status == 'failed' %}<form class="section-gap" method="post">{% csrf_token %}<button class="button primary" type="submit">Requeue local preview</button></form>{% endif %}</section>
+{% endblock %}

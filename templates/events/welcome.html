@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="public-hero"><span class="eyebrow">WELCOME TO CONFERENCE CLOUD</span><h1>Your next connection starts here.</h1><p>You do not currently have an active organisation membership. Join a public conference or contact your administrator.</p></div>
+{% for event in public_events %}<section class="card prose section-gap"><h2>{{ event.name }}</h2><p>{{ event.tagline }}</p><a class="button primary" href="{% url 'public_event' event.pk %}">Explore conference</a></section>{% empty %}<p class="notice">No public conferences are currently available.</p>{% endfor %}
+<div class="heading-actions section-gap"><a class="button primary" href="{% url 'workspace_create' %}">Create an organisation workspace</a><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button secondary" type="submit">Sign out</button></form></div>
+{% endblock %}

@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+db.sqlite3
+db.sqlite3-*
+.env
+.env.*
+!.env.example
+.local-secret-key
+staticfiles/
+private-media/
+test-results/
+/Conference_Abstract_Submission_,Management_System.docx

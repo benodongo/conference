@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading"><div><div class="breadcrumb">Workspace <span>/</span> Notifications</div><h1>Your conference updates</h1><p>Every confirmation, assignment and decision in one place.</p></div><form method="post">{% csrf_token %}<button class="button secondary" type="submit">Mark all as read</button></form></div>
+<section class="card notification-list">{% for notification in notifications %}<article class="notification-entry {% if not notification.read_at %}unread{% endif %}"><span class="action-icon purple">{% include "partials/icon.html" with name="bell" %}</span><div><h2>{{ notification.subject }}</h2><p>{{ notification.body|linebreaksbr }}</p><small>{{ notification.created_at|date:"d F Y, H:i" }}</small></div>{% if not notification.read_at %}<span class="status-dot" aria-label="Unread"></span>{% endif %}</article>{% empty %}<div class="empty-state"><h2>You're all caught up</h2><p>New updates will appear here.</p></div>{% endfor %}</section>
+{% endblock %}

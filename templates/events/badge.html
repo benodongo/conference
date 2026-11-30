@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading"><div><h1>Conference badge</h1><p>Your personal arrival credential.</p></div><button class="button secondary print-button" type="button">Print badge</button></div>
+<section class="card badge-card"><span class="eyebrow">DIGITAL STORYTELLING AFRICA</span><h2>{{ conference.name }}</h2><div class="badge-avatar">{{ registration.attendee.first_name|first }}{{ registration.attendee.last_name|first }}</div><h1>{{ registration.attendee.get_full_name|default:registration.attendee.username }}</h1><p>{{ registration.institution }}</p><span class="badge accepted">{{ registration.category }}</span><p class="muted">{{ conference.starts_at|date:"d" }}–{{ conference.ends_at|date:"d F Y" }}</p>
+<img class="qr-badge" src="{% url 'badge_qr' conference.pk registration.pk %}" alt="Opaque conference check-in QR credential" width="222" height="222">
+<p class="help-text">DSA:{{ registration.badge_id }}</p>
+<label for="badge-token">Signed check-in token (alternative)</label><textarea id="badge-token" rows="5" readonly>{{ token }}</textarea>
+<div class="notice">Present this credential to authorized event staff. QR contains an opaque random identifier, not personal details. Reissuing revokes both old credential formats. Signed tokens expire after 30 days; all badges expire 30 days after the event.</div>
+<form class="section-gap" method="post" action="{% url 'badge_rotate' conference.pk registration.pk %}">{% csrf_token %}<button class="button secondary" type="submit">Revoke old badge & reissue</button></form></section>
+{% endblock %}

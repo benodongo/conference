@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Sign in · DSA Conference Cloud{% endblock %}
+{% block content %}
+<div class="auth-layout">
+  <section class="auth-intro"><span class="eyebrow">ONE PLATFORM. EVERY POSSIBILITY.</span><h1>Great conferences<br>start with<br><span>connected ideas.</span></h1><p>Your people, programme, research and event operations. Beautifully brought together.</p><div class="auth-art" aria-hidden="true"><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><span class="art-center">d<span>•</span></span><span class="art-chip chip-one">Connect people</span><span class="art-chip chip-two">Elevate ideas</span><span class="art-chip chip-three">Create impact</span></div><small>Built for Africa. Connected to the world.</small></section>
+  <section class="card auth-card"><span class="eyebrow">WELCOME BACK</span><h2>Sign in to your workspace</h2><p class="muted">Let's make your next conference exceptional.</p>
+    {% if form.errors %}<div class="message error" role="alert">Your username or password was not recognized. Please try again.</div>{% endif %}
+    {% if next and not form.errors %}<p class="notice">Sign in to access this workspace.</p>{% endif %}
+    <form method="post" class="stack-form">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+    {% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endfor %}
+    <button class="button primary wide" type="submit">Sign in {% include "partials/icon.html" with name="arrow" %}</button></form>
+    <div class="auth-note">{% include "partials/icon.html" with name="check" %}<p>Secure access to your organisation's workspace.<br><small>Contact your administrator for account access.</small></p></div>
+  </section>
+</div>
+{% endblock %}

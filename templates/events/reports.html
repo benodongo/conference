@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading"><div><div class="breadcrumb">Intelligence & tools <span>/</span> Reports</div><h1>Reports & analytics</h1><p>Download permission-scoped conference data in real document formats.</p></div></div>
+<div class="report-grid">
+{% if can_manage_submissions %}{% include "partials/report_card.html" with kind="submissions" title="Abstract submissions" description="Categories, tracks, countries and committee outcomes." %}{% endif %}
+{% if can_registrations %}{% include "partials/report_card.html" with kind="registrations" title="Registration & attendance" description="Attendee records, institutions and check-in timestamps." %}{% endif %}
+{% if can_finance %}{% include "partials/report_card.html" with kind="finance" title="Financial ledger" description="Invoice totals, payments, refunds and balances." %}{% endif %}
+</div><div class="notice section-gap">Excel (.xlsx) and Word (.docx) preserve Unicode text. The lightweight PDF renderer supports Western European text; use browser Print to PDF or Word for other scripts. Reports are generated locally without extra libraries.</div>
+{% endblock %}

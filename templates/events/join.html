@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card prose join-card"><span class="eyebrow">JOIN THE CONVERSATION</span><h1>{{ public_conference.name }}</h1><p>Join this organisation's conference workspace using your existing account. You will be able to submit abstracts, register and reserve exhibition space.</p><form method="post">{% csrf_token %}<button class="button primary" type="submit">Join workspace</button></form></section>
+{% endblock %}

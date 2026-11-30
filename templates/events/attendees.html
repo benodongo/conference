@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading"><div><div class="breadcrumb">Conference management <span>/</span> Registration</div><h1>{% if can_registrations %}Attendees & check-in{% else %}My registration{% endif %}</h1><p>Bring people together, from registration to arrival.</p></div><div class="heading-actions">{% if can_registrations %}<a class="button secondary" href="{% url 'checkin_token' conference.pk %}">Verify badge token</a>{% endif %}<a class="button primary" href="{% url 'registration_create' conference.pk %}">{% include "partials/icon.html" with name="plus" %}Register myself</a></div></div>
+<section class="card">
+{% if can_registrations %}<form method="get" class="filter-bar"><input name="q" type="search" value="{{ search }}" placeholder="Find an attendee or institution" aria-label="Search attendees"><button class="button secondary" type="submit">Search</button></form>{% endif %}
+<div class="table-scroll"><table>
+<thead><tr><th>ATTENDEE</th><th>INSTITUTION</th><th>PAYMENT</th><th>ATTENDANCE</th><th>ACTIONS</th></tr></thead>
+<tbody>{% for registration in registrations %}<tr>
+  <td><span class="table-title">{{ registration.attendee.get_full_name|default:registration.attendee.username }}</span><small>{{ registration.attendee.email }}</small></td>
+  <td>{{ registration.institution }}</td>
+  <td>{% if can_finance or registration.attendee == request.user %}<a href="{% url 'invoice_detail' conference.pk registration.invoice_id %}" class="badge {{ registration.invoice.status }}">{{ registration.invoice.get_status_display }}</a>{% else %}<span class="badge {{ registration.invoice.status }}">{{ registration.invoice.get_status_display }}</span>{% endif %}</td>
+  <td>{% if registration.checked_in_at %}<span class="badge accepted">Checked in {{ registration.checked_in_at|date:"H:i" }}</span>{% else %}<span class="badge draft">Not checked in</span>{% endif %}</td>
+  <td><div class="inline-actions"><a class="button small secondary" href="{% url 'badge' conference.pk registration.pk %}">Badge</a>{% if can_registrations and not registration.checked_in_at %}<form method="post" action="{% url 'attendee_checkin' conference.pk registration.pk %}">{% csrf_token %}<button class="button small primary" type="submit">Check in</button></form>{% endif %}</div></td>
+</tr>{% empty %}<tr><td colspan="5" class="empty-state"><h3>No registrations yet</h3><p>Register to start your conference journey.</p></td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% include "partials/pagination.html" %}
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading"><div><div class="breadcrumb">Workspace <span>/</span> Integrations</div><h1>Integration readiness</h1><p>A complete local demonstration, with explicit boundaries for going live.</p></div></div>
+<div class="notice">No API keys are required for local demo workflows. Nothing is sent to external payment, AI, messaging or storage providers. These are integration boundaries, not live adapters.</div>
+<div class="report-grid section-gap">{% for integration in integrations %}<article class="card prose"><span class="badge">{{ integration.mode }}</span><h2>{{ integration.name }}</h2><p>{{ integration.purpose }}</p><h3>Before going live</h3><p class="muted">{{ integration.provider }} must be selected, approved, configured and tested. Credentials alone do not enable a stub.</p></article>{% endfor %}</div>
+{% if can_configure %}<section class="card prose section-gap"><h2>Operational handover</h2><p>Export tenant data for local inspection. This excludes passwords, API keys and private file contents. It is not an encrypted disaster-recovery backup.</p><a class="button secondary" href="{% url 'conference_archive' conference.pk %}">Export conference data ZIP</a></section>{% endif %}
+{% endblock %}

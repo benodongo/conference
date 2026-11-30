@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · DSA{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="breadcrumb">Workspace <span>/</span> {{ title }}</div><h1>{{ title }}</h1><p>{{ description }}</p></div><div class="heading-actions">{% if export_url %}<a class="button secondary" href="{{ export_url }}">Export CSV</a>{% endif %}{% if post_url %}<form method="post" action="{{ post_url }}">{% csrf_token %}<button class="button secondary" type="submit">{{ post_label }}</button></form>{% endif %}{% if create_url %}<a class="button primary" href="{{ create_url }}">{% include "partials/icon.html" with name="plus" %}{{ create_label }}</a>{% endif %}</div></div>
+<section class="card"><div class="table-scroll"><table><thead><tr>{% for header in headers %}<th>{{ header }}</th>{% endfor %}<th>ACTION</th></tr></thead><tbody>{% for row in rows %}<tr>{% for cell in row.cells %}<td class="record-cell">{{ cell|linebreaksbr }}</td>{% endfor %}<td>{% if row.url %}<a class="button small secondary" href="{{ row.url }}">{{ row.action }}</a>{% endif %}</td></tr>{% empty %}<tr><td colspan="10" class="empty-state"><h2>Nothing here yet</h2><p>New records will appear as you work through this module.</p></td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

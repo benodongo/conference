@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-heading"><div><div class="breadcrumb"><a href="{% url 'finance' conference.pk %}">Finance</a> <span>/</span> {{ invoice.number }}</div><h1>Invoice {{ invoice.number }}</h1><p>Issued {{ invoice.created_at|date:"d F Y" }}</p></div><button class="button secondary print-button" type="button">Print / save PDF</button></div>
+<article class="card invoice-card"><div class="invoice-top"><div><span class="eyebrow">DIGITAL STORYTELLING AFRICA</span><h2>{{ conference.name }}</h2></div><span class="badge {{ invoice.status }}">{{ invoice.get_status_display }}</span></div>
+<div class="invoice-recipient"><small>BILLED TO</small><h3>{{ invoice.owner.get_full_name|default:invoice.owner.username }}</h3><p>{{ invoice.owner.email }}</p></div>
+<table><thead><tr><th>DESCRIPTION</th><th class="align-right">AMOUNT</th></tr></thead><tbody>
+<tr><td>{{ invoice.description }} · Subtotal</td><td class="align-right">{{ conference.currency }} {{ invoice.subtotal|floatformat:2 }}</td></tr>
+<tr><td>Discount</td><td class="align-right">− {{ conference.currency }} {{ invoice.discount_amount|floatformat:2 }}</td></tr>
+<tr><td>Tax snapshot</td><td class="align-right">{{ conference.currency }} {{ invoice.tax_amount|floatformat:2 }}</td></tr>
+<tr><td>Total</td><td class="align-right">{{ conference.currency }} {{ invoice.amount|floatformat:2 }}</td></tr>
+<tr><td>Paid / refunded</td><td class="align-right">{{ invoice.paid_amount|floatformat:2 }} / {{ invoice.refunded_amount|floatformat:2 }}</td></tr>
+</tbody></table><div class="invoice-total"><span>Outstanding</span><strong>{{ conference.currency }} {{ invoice.balance|floatformat:2 }}</strong></div>
+<div class="notice">Prototype finance record, not a fiscal tax invoice. Sandbox actions do not transfer money or collect card details.</div>
+{% if sandbox_enabled and invoice.status != 'void' %}
+<div class="transaction-grid section-gap">{% if invoice.balance > 0 %}<section><h3>Record sandbox instalment</h3><form class="stack-form" method="post" action="{% url 'invoice_transaction' conference.pk invoice.pk 'payment' %}">{% csrf_token %}{{ payment_form.as_p }}<button class="button primary" type="submit">Simulate payment</button></form></section>{% endif %}
+{% if can_finance and invoice.net_paid > 0 %}<section><h3>Issue sandbox refund</h3><form class="stack-form" method="post" action="{% url 'invoice_transaction' conference.pk invoice.pk 'refund' %}">{% csrf_token %}{{ refund_form.as_p }}<button class="button secondary" type="submit">Simulate refund</button></form></section>{% endif %}</div>
+{% elif not sandbox_enabled %}<p class="message warning section-gap">Payments are unavailable. No approved live payment gateway is configured.</p>{% endif %}
+<h3 class="section-gap">Transaction history</h3><div class="table-scroll"><table><thead><tr><th>TYPE</th><th>AMOUNT</th><th>TIME</th><th>NOTE</th></tr></thead><tbody>{% for entry in entries %}<tr><td>{{ entry.get_kind_display }}</td><td>{{ entry.amount|floatformat:2 }}</td><td>{{ entry.created_at|date:"d M, H:i" }}</td><td>{{ entry.note }}</td></tr>{% empty %}<tr><td colspan="4">No transaction entries yet.</td></tr>{% endfor %}</tbody></table></div></article>
+{% endblock %}
