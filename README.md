@@ -7,11 +7,12 @@ The interface is an original TailAdmin-inspired dashboard with Material-style ca
 ## Requirements and dependency approval
 
 - Python 3.12.
-- The user-approved, already-installed Django 5.2.19 and its existing dependencies.
-- No packages were installed for this implementation.
-- [requirements.txt](requirements.txt) records the approved installed versions. Do not fetch replacements or additional packages without organizational approval.
+- Django 5.2.19 and the dependencies in [requirements.txt](requirements.txt).
+- Render deployment adds Gunicorn, WhiteNoise, psycopg and dj-database-url. Obtain any required organizational approval before installing.
 
 The application uses SQLite locally, Django templates, plain CSS/JavaScript and Python's standard library. It makes no outbound AI or payment calls.
+
+Install dependencies with `python -m pip install -r requirements.txt` before running a fresh checkout. Gunicorn is installed on Linux (Render), not Windows.
 
 ## Run locally on Windows
 
@@ -154,10 +155,34 @@ The UI was also checked in a local browser at desktop and mobile widths. Load, p
 | `DJANGO_DEBUG` | `true` | Set to `false` outside local development |
 | `DJANGO_SECRET_KEY` | Generated in ignored `.local-secret-key` | Required environment secret with debug disabled |
 | `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1,[::1]` | Comma-separated explicit hostnames |
+| `DATABASE_URL` | Unset (local SQLite) | PostgreSQL URL; required on Render |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | Empty | Comma-separated HTTPS origins for custom domains |
 | `SANDBOX_PAYMENTS` | `true` in debug mode only | Always disabled when debug is false |
 | `DSA_DEMO_PASSWORD` | Randomly generated | Used only on initial demo creation; development only |
 
 With debug disabled, HTTPS redirects, secure cookies and HSTS are enabled. These flags do not make this prototype production-ready. Review deployment settings on approved infrastructure before using any real data.
+
+## Deploy a demonstration on Render
+
+The [Render Blueprint](render.yaml) creates a free Python web service and a free PostgreSQL database. It generates the signing secret and connects the database automatically. Do not upload your local database, `.local-secret-key`, `.env` or private files.
+
+1. Push this repository to GitHub. In the [Render dashboard](https://dashboard.render.com/), select **New > Blueprint**, connect the repository and select the branch containing `render.yaml`.
+2. Review the resources and confirm both use the **Free** plan. Enter `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL` and a strong, unique `DJANGO_SUPERUSER_PASSWORD` when prompted. These are Render environment secrets, not repository files.
+3. Deploy the Blueprint. The build installs dependencies and collects static assets. Each startup applies migrations, runs the idempotent `bootstrap_admin` command and starts Gunicorn. Migrations run at startup because free services do not support pre-deploy commands or interactive shells.
+4. Open the service's HTTPS URL, sign in at `/login/` with your bootstrap account, then use **Create an organisation workspace** to create your organisation and first conference. `/admin/` is available for trusted platform administration.
+5. After the first successful startup, remove **all three** `DJANGO_SUPERUSER_*` variables from the web service's Environment page and redeploy. The account remains in PostgreSQL. Restarts do not reset its password or promote existing ordinary accounts. Partial bootstrap configuration fails explicitly.
+
+Render's hostname is added automatically to allowed hosts and trusted CSRF origins. HTTPS proxy headers are trusted only when `RENDER=true`. For a custom domain, also set `DJANGO_ALLOWED_HOSTS` to its hostname and `DJANGO_CSRF_TRUSTED_ORIGINS` to its full HTTPS origin.
+
+To connect an existing Render PostgreSQL database instead, create a **Web Service** manually using the build/start commands in `render.yaml`, Python 3.12.10 and the same environment variables. Set `DATABASE_URL` to that database's **internal database URL**, keep both resources in the same region, and generate `DJANGO_SECRET_KEY` in Render. Render supplies `RENDER` and `RENDER_EXTERNAL_HOSTNAME`; do not set these locally. Restrict database external access in Render's database settings.
+
+### Free-tier and demonstration limits
+
+- Free web services sleep after 15 minutes without traffic; waking takes about a minute. Free PostgreSQL databases expire after **30 days** and have no managed backups. Upgrade or export data before expiry. See [Render's current free-tier limits](https://render.com/docs/free).
+- Local files disappear on service restarts/redeployments. The database is external and persists within its plan's lifetime, but uploaded files do not. This configuration is **not suitable for persistent uploads**; approved external/private storage is still required.
+- A new PostgreSQL database starts empty; local SQLite/demo data is not transferred. Do not run development-only seed commands by enabling public debug mode.
+- Debug remains disabled. Simulated payments stay disabled and downloads of unscanned uploads remain blocked. Email/SMS and AI integrations remain simulations or disabled boundaries.
+- This is a demonstration deployment, not production acceptance. Use fictional data only and address the gates below before real use.
 
 ## Outstanding production gates
 
@@ -173,7 +198,7 @@ This is an expanded demonstration, **not the full production SaaS platform**. Se
 - Email/SMS outbox processing is manually triggered and simulated, not a scheduled live delivery service. Automated reminders, bounce handling and operational workers remain outstanding.
 - No AI provider is enabled. Extractive summaries/similarity flags are not plagiarism detection or generative AI; reviewer suggestions require human approval. The assistant recognizes bounded topics rather than arbitrary natural-language queries.
 - Native PDF output supports Western European text only and explicitly rejects unsupported scripts; Unicode content can use DOCX/XLSX. Document exporters are intentionally minimal, not full Office layout engines.
-- PostgreSQL/driver, deployment server, encrypted storage, malware scanning, privileged-user MFA, login abuse protection and operational monitoring need approval and implementation.
+- PostgreSQL concurrency/load acceptance, persistent encrypted file storage, malware scanning, privileged-user MFA, login abuse protection and operational monitoring remain outstanding. Render deployment dependencies and infrastructure must follow organizational approval requirements.
 - Full offline operation, localization content, retention/deletion jobs, encrypted backups/restoration, external API integrations and disaster recovery remain pending. The JSON ZIP export is not a complete restorable database backup.
 - SQLite is not accepted for 200 concurrent production users. Capacity and allocation paths have transactional tests, but concurrency/load acceptance must run against the approved production database.
 

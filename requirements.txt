@@ -1,5 +1,9 @@
-# Approved, already-installed dependency set. No additional libraries required.
+# Application and Render deployment dependencies.
 Django==5.2.19
 asgiref==3.13.0
 sqlparse==0.6.1
 tzdata==2026.2; sys_platform == "win32"
+dj-database-url==3.1.2
+gunicorn==27.0.1; sys_platform != "win32"
+psycopg[binary]==3.3.8
+whitenoise==6.12.0
