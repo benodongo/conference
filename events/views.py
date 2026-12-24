@@ -3,7 +3,6 @@ import csv
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
-from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
@@ -14,7 +13,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from accounts.models import Membership
+from accounts.models import Membership, Organisation
 from . import services
 from .access import conference_view, conferences_for, permitted
 from .demo_services import published_sessions, resolve_badge
@@ -57,8 +56,9 @@ def visible_submissions(request):
     return query.filter(author=request.user)
 
 
-@login_required
 def home(request):
+    if not request.user.is_authenticated:
+        return render(request, "events/landing.html", {"limits": Organisation.LIMITS})
     conference = conferences_for(request.user).first()
     if conference:
         return redirect("dashboard", conference_id=conference.pk)
@@ -97,20 +97,60 @@ def dashboard(request, conference_id):
     })
 
 
+def organiser_signup(request):
+    if request.user.is_authenticated:
+        return redirect("workspace_create")
+    form = SignupForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        login(request, form.save())
+        return redirect("workspace_create")
+    return form_page(request, form, "Create your organiser account",
+                     "Step 1 of 2 · Next, set up your organisation and first conference on Free.")
+
+
+@conference_view("configure")
+@require_POST
+def request_quote(request, conference_id):
+    if request.membership.role != Membership.Role.ADMIN or request.membership.restrict_to_events:
+        raise PermissionDenied
+    if not request.user.email:
+        messages.error(request, "Add an email address through your platform administrator before requesting a quote.")
+    else:
+        requested = Organisation.objects.filter(
+            pk=request.conference.organisation_id, plan=Organisation.Plan.FREE, quote_requested_at=None,
+        ).update(quote_email=request.user.email, quote_requested_at=timezone.now())
+        if requested:
+            messages.success(request, "Pro quote requested. Your plan stays Free until manual approval.")
+        else:
+            messages.info(request, "A quote is already pending or Pro is active.")
+    return redirect("conferences", conference_id=conference_id)
+
+
 @conference_view()
 def conferences(request, conference_id):
+    org = request.conference.organisation
+    used = org.conference_set.count()
     return render(request, "events/conferences.html", {
         "page": "conferences",
-        "conferences": conferences_for(request.user).filter(organisation=request.conference.organisation),
+        "conferences": conferences_for(request.user).filter(organisation=org),
+        "org": org, "used": used, "at_limit": used >= org.conference_limit,
+        "limits": Organisation.LIMITS,
     })
 
 
 @conference_view("configure")
 def conference_edit(request, conference_id, new=False):
+    org = request.conference.organisation
+    if new and request.method == "GET" and org.conference_set.count() >= org.conference_limit:
+        messages.info(request, "Conference limit reached. Review your organisation plan.")
+        return redirect("conferences", conference_id=conference_id)
     instance = None if new else request.conference
     form = ConferenceForm(request.POST or None, instance=instance)
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
+            if new and not request.conference.organisation.has_conference_slot():
+                messages.error(request, "Conference limit reached. Review your organisation plan.")
+                return redirect("conferences", conference_id=conference_id)
             event = form.save(commit=False)
             event.organisation = request.conference.organisation
             event.save()

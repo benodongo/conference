@@ -335,7 +335,10 @@ class ParticipantProfile(EventRecord):
 
 def attachment_path(instance, filename):
     from pathlib import Path
-    return f"{instance.conference_id}/{uuid.uuid4().hex}{Path(filename).suffix.lower()}"
+    from django.db import connection
+    guest = connection.settings_dict.get("GUEST_KEY")
+    prefix = f"guest-demos/{guest}/" if guest else ""
+    return f"{prefix}{instance.conference_id}/{uuid.uuid4().hex}{Path(filename).suffix.lower()}"
 
 
 class Attachment(EventRecord):

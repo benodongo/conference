@@ -3,6 +3,7 @@ import io
 import tempfile
 from datetime import timedelta
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.core import signing
 from django.core.exceptions import ValidationError
@@ -82,6 +83,106 @@ class WorkflowFixture(TestCase):
                 "consent": True, "share_with_exhibitors": False,
             },
         )
+
+
+class GuestDemoTests(TestCase):
+    def setUp(self):
+        media = tempfile.TemporaryDirectory()
+        self.addCleanup(media.cleanup)
+        override = override_settings(MEDIA_ROOT=media.name)
+        override.enable()
+        self.addCleanup(override.disable)
+
+    def enter(self, client):
+        code = client.get("/demo/").context["code"]
+        response = client.post("/demo/", {"code": code}, follow=True)
+        self.assertContains(response, "Conference overview")
+        return response
+
+    def test_private_editable_application_and_roles(self):
+        dashboard = "/demo/app/events/1/"
+        self.assertRedirects(self.client.get(dashboard), "/demo/")
+        self.enter(self.client)
+        response = self.client.post(dashboard + "clone/", follow=True)
+        self.assertContains(response, "(copy)")
+        for role in Membership.Role.values:
+            response = self.client.post("/demo/role/", {"role": role, "event": "1"}, follow=True)
+            self.assertEqual(response.context["membership"].role, role)
+            self.assertContains(response, "(copy)")
+        self.assertEqual(self.client.get(dashboard + "settings/").status_code, 403)
+        self.assertNotContains(self.enter(Client()), "(copy)")
+        self.assertFalse(Conference.objects.exists())
+        self.assertFalse(User.objects.exists())
+        self.assertContains(self.client.post("/demo/end/", follow=True), "Demo sign-in")
+        self.assertRedirects(self.client.get(dashboard), "/demo/")
+
+    def test_code_and_session_expire_independently_of_customer_login(self):
+        user = User.objects.create_user("visitor")
+        self.client.force_login(user)
+        start = timezone.now()
+        with patch("events.guest.timezone.now", return_value=start):
+            code = self.client.get("/demo/").context["code"]
+            self.assertContains(self.client.post("/demo/", {"code": "0"}), "Demo sign-in")
+        with patch("events.guest.timezone.now", return_value=start + timedelta(minutes=5)):
+            self.assertContains(self.client.post("/demo/", {"action": "login", "code": code}), "expired")
+            self.enter(self.client)
+            self.assertNotIn("demo_challenge", self.client.session)
+        with patch("events.guest.timezone.now", return_value=start + timedelta(minutes=34, seconds=59)):
+            self.assertContains(self.client.get("/demo/app/events/1/"), "Conference overview")
+        with patch("events.guest.timezone.now", return_value=start + timedelta(minutes=35)):
+            response = self.client.get("/demo/app/events/1/", follow=True)
+            self.assertContains(response, "Demo sign-in")
+            self.assertTrue(response.wsgi_request.user.is_authenticated)
+
+
+class PlanTests(WorkflowFixture):
+    def test_public_demo_and_organiser_signup(self):
+        self.assertContains(self.client.get("/"), "20 conferences")
+        self.assertContains(self.client.get("/demo/"), "Demo sign-in")
+        response = self.client.post(reverse("organiser_signup"), {
+            "username": "organiser", "first_name": "New", "last_name": "Organiser",
+            "email": "new@example.invalid", "password1": "Sample-Only-38491", "password2": "Sample-Only-38491",
+        })
+        self.assertRedirects(response, reverse("workspace_create"))
+        self.assertFalse(User.objects.get(username="organiser").memberships.exists())
+
+    def test_limits_apply_to_creation_and_cloning(self):
+        self.authenticate()
+        self.client.post(self.url("conference_clone"))
+        data = {
+            "name": "Another event", "tagline": "Ideas", "description": "Talks", "venue": "Nairobi",
+            "starts_at": self.event.starts_at, "ends_at": self.event.ends_at,
+            "submission_deadline": self.event.submission_deadline, "capacity": 100,
+            "registration_fee": "0", "currency": "KES", "word_limit": 350, "status": "draft",
+        }
+        for limit in (2, 20):
+            if limit == 20:
+                self.org.plan = "pro"
+                self.org.save()
+                for _ in range(18):
+                    self.client.post(self.url("conference_create"), data)
+            self.assertEqual(self.org.conference_set.count(), limit)
+            for route in ("conference_create", "conference_clone"):
+                self.assertRedirects(self.client.post(self.url(route), data), self.url("conferences"))
+            self.assertEqual(self.org.conference_set.count(), limit)
+
+    def test_quote_requires_org_admin_and_manual_approval(self):
+        self.authenticate("manager")
+        self.assertEqual(self.client.post(self.url("request_quote")).status_code, 403)
+        self.authenticate()
+        self.assertContains(self.client.post(self.url("request_quote"), follow=True), "Pending approval")
+        self.org.refresh_from_db()
+        self.assertEqual(self.org.plan, "free")
+        self.assertEqual(self.org.quote_email, self.users["admin"].email)
+        operator = User.objects.create_superuser("operator")
+        self.client.force_login(operator)
+        response = self.client.post(reverse("admin:accounts_organisation_change", args=[self.org.pk]), {
+            "name": self.org.name, "slug": self.org.slug, "plan": "pro",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.org.refresh_from_db()
+        self.assertIsNone(self.org.quote_requested_at)
+        self.assertEqual(self.org.plan, "pro")
 
 
 class WorkflowTests(WorkflowFixture):

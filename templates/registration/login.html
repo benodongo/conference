@@ -9,7 +9,7 @@
     <form method="post" class="stack-form">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
     {% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endfor %}
     <button class="button primary wide" type="submit">Sign in {% include "partials/icon.html" with name="arrow" %}</button></form>
-    <div class="auth-note">{% include "partials/icon.html" with name="check" %}<p>Secure access to your organisation's workspace.<br><small>Contact your administrator for account access.</small></p></div>
+    <div class="auth-note"><a class="text-link" href="{% url 'organiser_signup' %}">Create a free organiser account →</a></div>
   </section>
 </div>
 {% endblock %}

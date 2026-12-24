@@ -60,7 +60,7 @@ def workspace_create(request):
             services.audit(conference, request.user, "workspace.created", org.name)
         messages.success(request, "Your organisation and first conference are ready.")
         return redirect("dashboard", conference_id=conference.pk)
-    return form_page(request, form, "Create an organisation workspace", "Create a separate tenant and its first conference. Local proof-of-concept workspace; no subscription is charged.")
+    return form_page(request, form, "Create an organisation workspace", "Set up your Free organisation and first conference. Choose Draft to keep it private.")
 
 
 @conference_view("configure")
@@ -79,6 +79,9 @@ def workflow_settings(request, conference_id):
 def conference_clone(request, conference_id):
     source = request.conference
     with transaction.atomic():
+        if not source.organisation.has_conference_slot():
+            messages.error(request, "Conference limit reached. Review your organisation plan.")
+            return redirect("conferences", conference_id=conference_id)
         data = model_to_dict(source, exclude=["id", "registration_count", "programme_published"])
         data.pop("organisation", None)
         data["name"] = f"{source.name[:165]} (copy)"

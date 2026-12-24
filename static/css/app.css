@@ -80,6 +80,12 @@ nav .nav-label:first-child { margin-top: 0; }
 .sidebar-bottom small { display: block; margin-top: 7px; padding-left: 13px; font-size: 9px; }
 .status-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #28ab80; margin-right: 5px; vertical-align: middle; flex-shrink: 0; }
 .app-shell { margin-left: 258px; }
+.guest-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 16px; border-radius: var(--radius); background: var(--primary-soft); margin-bottom: 22px; }
+.guest-controls>div { margin-right: auto; }
+.guest-controls small { display: block; color: var(--muted); margin-top: 4px; }
+.guest-controls select { width: auto; max-width: 100%; }
+.guest-controls form { min-width: 0; }
+@media print { .guest-controls { display: none; } }
 .topbar { height: 82px; padding: 0 33px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .global-search { display: flex; align-items: center; gap: 11px; color: #929cb0; width: min(390px, 40%); }
 .global-search input { border: 0; background: transparent; padding: 8px 0; width: 100%; color: var(--text); font-size: 12px; box-shadow: none; }

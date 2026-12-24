@@ -1,6 +1,16 @@
 # DSA Conference Cloud
 
-A working Django conference-management demo and proof of concept based on the supplied Terms of Reference and [implementation plan](IMPLEMENTATION_PLAN.md). Live services remain explicitly disabled integration boundaries.
+A multi-organisation Django conference service based on the supplied Terms of Reference and [implementation plan](IMPLEMENTATION_PLAN.md). Upgrades are manual; live payment and outbound email services are not enabled.
+
+## Self-service workspaces and public demo
+
+Run `python manage.py migrate` and `python manage.py runserver 127.0.0.1:8000`. No seed commands are required for the [full application demo](http://127.0.0.1:8000/demo/). Enter the on-screen single-use code within five minutes in the same browser. This public guest gate does not authenticate a customer. Each guest gets a private, migrated copy of `demo.sqlite3`, with refreshed event dates and Pro limits. Use the dashboard role selector to switch between ten sample users. Changes persist across refreshes and roles until the 30-minute deadline. End demo removes the copy without signing out a customer. Use fictional data only; external services remain disabled.
+
+Demo databases and uploads live under `MEDIA_ROOT/guest-demos` on the application host. Use a single host with private writable storage shared by its workers. Expired sessions cannot access their copy. Cleanup runs on expiry checks and new demo sign-ins; schedule `python manage.py cleanup_guest_demos` every few minutes to reclaim abandoned copies during idle periods. Keep the bundled snapshot fictional and read-only; do not replace it with customer data.
+
+- Organisers start at `/start/`, create an account, then create an organisation and its first conference. Existing users can create another organisation from Conferences. Use the workspace switcher to move between accessible organisations.
+- Free includes 2 conferences per organisation. Pro includes 20, priced by quotation. Drafts, clones and completed events count. Existing organisations default to Free; over-limit organisations retain their records and can edit but not create or clone.
+- An unrestricted organisation administrator selects **Conferences → Request Pro quote**. The request records the account email and timestamp. Platform staff check **Django admin → Organisations** for non-empty quote dates, contact the customer and handle payment offline. After agreement, edit the correct organisation, select **Pro** and save to clear the pending request. No automatic renewal or charge occurs.
 
 The interface is an original TailAdmin-inspired dashboard with Material-style cards, input fields, status chips, responsive navigation and light/dark themes. It does **not** bundle TailAdmin, React Material UI, remote fonts, CDN assets or third-party frontend packages.
 
@@ -188,7 +198,7 @@ To connect an existing Render PostgreSQL database instead, create a **Web Servic
 
 This is an expanded demonstration, **not the full production SaaS platform**. See [the full plan](IMPLEMENTATION_PLAN.md) for subsequent milestones.
 
-- Custom role definitions, entitlement/subscription billing and invitation-only tenant policies remain outstanding. Event restrictions narrow built-in organisation roles; they do not assign different roles within each event.
+- Custom role definitions, automated subscription billing and invitation-only tenant policies remain outstanding. Event restrictions narrow built-in organisation roles; they do not assign different roles within each event.
 - Joining an open public conference intentionally creates a low-privilege organisation membership. Private/invitation-only tenants need a different onboarding policy before launch.
 - Upload checks are not malware scanning, redaction or content disarm. Downloads of unscanned files are denied with debug disabled. Structured-field anonymization does not remove identities from free text or documents.
 - Scheduling checks rooms and explicitly assigned primary/additional speakers, not every mentioned co-author/moderator.

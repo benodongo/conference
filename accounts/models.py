@@ -8,8 +8,25 @@ class User(AbstractUser):
 
 
 class Organisation(models.Model):
+    class Plan(models.TextChoices):
+        FREE = "free", "Free"
+        PRO = "pro", "Pro"
+
+    LIMITS = {Plan.FREE: 2, Plan.PRO: 20}
     name = models.CharField(max_length=180)
     slug = models.SlugField(unique=True)
+    plan = models.CharField(max_length=8, choices=Plan.choices, default=Plan.FREE)
+    quote_email = models.EmailField(blank=True)
+    quote_requested_at = models.DateTimeField(null=True, blank=True)
+
+    @property
+    def conference_limit(self):
+        return self.LIMITS[self.plan]
+
+    def has_conference_slot(self):
+        # Serialize creation and cloning on the same organisation until commit.
+        locked = Organisation.objects.select_for_update().get(pk=self.pk)
+        return locked.conference_set.count() < locked.conference_limit
 
     def __str__(self):
         return self.name

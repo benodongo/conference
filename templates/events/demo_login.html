@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Demo sign-in · DSA Conference Cloud{% endblock %}
+{% block content %}
+<div class="auth-layout">
+  <section class="auth-intro">
+    <span class="eyebrow">FULL APPLICATION DEMO</span>
+    <h1>Your own conference<br><span>for 30 minutes.</span></h1>
+    <p>Explore two conferences with editable sample data. Start as an administrator and switch between ten roles whenever you like.</p>
+    <small>Fictional data only. No account, email or payment required.</small>
+  </section>
+  <section class="card auth-card">
+    <span class="eyebrow">TEMPORARY GUEST ACCESS</span>
+    <h2>Demo sign-in</h2>
+    <p class="muted">Enter this one-time code in the same browser. It expires five minutes after issue.</p>
+    <div class="notice">Your demo code: <strong id="demo-code">{{ code }}</strong></div>
+    <form class="stack-form" method="post">{% csrf_token %}
+      <div class="field"><label for="code">Six-digit code</label>
+        <input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required>
+      </div>
+      <button class="button primary wide" name="action" value="login">Sign in to demo</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

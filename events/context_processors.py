@@ -10,7 +10,7 @@ def workspace(request):
     return {
         "conference": conference,
         "membership": membership,
-        "event_choices": conferences_for(request.user).filter(organisation=conference.organisation),
+        "event_choices": conferences_for(request.user).select_related("organisation").order_by("organisation__name", "starts_at"),
         "can_configure": permitted(membership.role, "configure"),
         "can_manage_submissions": permitted(membership.role, "submissions"),
         "can_decide": permitted(membership.role, "decide"),
